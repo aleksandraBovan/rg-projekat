@@ -56,15 +56,28 @@ int main()
 
     // RAVAN (pod, y = 0)
     float planeVertices[] = {
-        -1.5f, 0.0f, 1.5f, 0.0f, 0.0f,
-        1.5f, 0.0f, 1.5f, 1.0f, 0.0f,
-        1.5f, 0.0f, -1.5f, 1.0f, 1.0f,
-        -1.5f, 0.0f, -1.5f, 0.0f, 1.0f
+        -1.0f, 0.0f, 1.0f, 0.0f, 0.0f,
+        1.0f, 0.0f, 1.0f, 1.0f, 0.0f,
+        1.0f, 0.0f, -1.0f, 1.0f, 1.0f,
+        -1.0f, 0.0f, -1.0f, 0.0f, 1.0f
     };
     unsigned int planeIndices[] = {
         0, 1, 2,
         0, 2, 3
     };
+
+    // RAVAN (zid, z = 0)
+    float plane2Vertices[] = {
+        -1.0f, 1.0f, 0.0f, 0.0f, 0.0f,
+        1.0f, 1.0f, 0.0f, 1.0f, 0.0f,
+        1.0f, -1.0f, 0.0f, 1.0f, 1.0f,
+        -1.0f, -1.0f, 0.0f, 0.0f, 1.0f
+    };
+    unsigned int plane2Indices[] = {
+        0, 1, 2,
+        0, 2, 3
+    };
+
 
     // KVADRANT (jedinicni kvadrat, centar u (0,0))
     float vertices[] = {
@@ -192,6 +205,28 @@ int main()
 
     glBindVertexArray(0);
 
+    // ZID
+    unsigned int plane2VAO, plane2VBO, plane2EBO;
+    glGenVertexArrays(1, &plane2VAO);
+    glGenBuffers(1, &plane2VBO);
+    glGenBuffers(1, &plane2EBO);
+
+    glBindVertexArray(plane2VAO);
+
+    glBindBuffer(GL_ARRAY_BUFFER, plane2VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(plane2Vertices), plane2Vertices, GL_STATIC_DRAW);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, plane2EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(plane2Indices), plane2Indices, GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+
+    glBindVertexArray(0);
+
+
     // KOCKA
     unsigned int cubeVAO, cubeVBO, cubeEBO;
     glGenVertexArrays(1, &cubeVAO);
@@ -213,13 +248,14 @@ int main()
 
     glBindVertexArray(0);
 
-    Texture2D textures[6] = {
+    Texture2D textures[7] = {
         Texture2D("resources/textures/wood.jpg", GL_LINEAR, GL_REPEAT),
         Texture2D("resources/textures/soil.jpg", GL_LINEAR, GL_REPEAT),
         Texture2D("resources/textures/metal.jpg", GL_LINEAR, GL_REPEAT),
         Texture2D("resources/textures/stone.jpg", GL_LINEAR, GL_REPEAT),
         Texture2D("resources/textures/floor.jpg", GL_LINEAR, GL_REPEAT),
-        Texture2D("resources/textures/sky.jpg", GL_LINEAR, GL_REPEAT)
+        Texture2D("resources/textures/sky.jpg", GL_LINEAR, GL_REPEAT),
+        Texture2D("resources/textures/wall.jpg", GL_LINEAR, GL_REPEAT)
     };
 
     shader.use();
@@ -257,7 +293,7 @@ int main()
 
     CubeInfo cubes[4] = {
         // na podu
-        {glm::vec3(0.7f, 0.25f, 0.5f), 0.70f, 0},
+        {glm::vec3(0.7f, 0.25f, 0.5f), 0.40f, 0},
         // ispod poda
         {glm::vec3(-0.9f, -0.5f, 1.0f), 0.40f, 1},
         // izmedju
@@ -316,12 +352,21 @@ int main()
         projectionShader.setMat4("model", identity);
         textures[4].active(GL_TEXTURE0);
 
-        glEnable(GL_POLYGON_OFFSET_FILL); // pod malo unazad, da ne z-fightuje sa Z osom
-        glPolygonOffset(1.0f, 1.0f);
         glBindVertexArray(planeVAO);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)0);
         glBindVertexArray(0);
-        glDisable(GL_POLYGON_OFFSET_FILL);
+
+        // zid
+        projectionShader.use();
+        projectionShader.setMat4("viewProjection", viewProjection);
+
+        glm::mat4 wallModel = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 1.0f, -1.0f));
+        projectionShader.setMat4("model", wallModel);
+
+        textures[6].active(GL_TEXTURE0);
+        glBindVertexArray(plane2VAO);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, (void*)0);
+        glBindVertexArray(0);
 
         // kocke
         glBindVertexArray(cubeVAO);
@@ -337,7 +382,6 @@ int main()
             glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, (void*)0);
         }
         glBindVertexArray(0);
-
         glfwSwapBuffers(window);
     }
 
