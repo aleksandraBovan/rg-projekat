@@ -105,6 +105,12 @@ public:
         glUniform1i(uniformID, value);
     }
 
+    void setMat4(std::string name, glm::mat4 matrix)
+    {
+        int uniformID = glGetUniformLocation(m_Id, name.c_str());
+        glUniformMatrix4fv(uniformID, 1, GL_FALSE, glm::value_ptr(matrix));
+    }
+
     void deleteProgram()
     {
         glDeleteProgram(m_Id);
